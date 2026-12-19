@@ -176,3 +176,10 @@
 - Chrome 和 WebKit 手机视口运行 `photo-storage.smoke.cjs` 与 `photo-recovery.smoke.cjs`。合成 v1/v2 旧库迁移、共享照片占用和删除、管理入口、提醒、回读和导出均通过。用 16 个地点、48 张不同 JPEG 构造约 5.67 MB 备份，预览不入库，确认、刷新和重导后逐张内容一致。写入索引失败时原文不变。已打开的页面可从内存补回缺失照片。冷启动发现缺图或损坏条目时保留可读记录，停写并可导出剩余内容。
 - `location.smoke.cjs` 模拟授权拒绝、重试、取消及保存，打开页面不调用定位。附近默认 20 公里，5、20、50 公里的测试结果分别为 1、2、3 条，顺序与直线距离一致。搜索和地图同步过滤，退出恢复列表。Chrome 生产版缓存后断网刷新，模拟定位添加带照片的收藏，重开、查看附近、离线简图和导出通过。首页、附近、照片空间检查 320、393、834、1280 像素宽度无横向溢出。
 - Android 接入 [Capacitor Geolocation](https://capacitorjs.com/docs/v8/apis/geolocation)，仅声明前台粗略与精确位置权限。浏览器用[单次定位](https://developer.mozilla.org/en-US/docs/Web/API/Geolocation/getCurrentPosition)。定位参数与权限分支使用模拟原生桥测试。Chrome 模拟 Android 文件系统验证汉字、表情跨分段边界、写完再分享及完整恢复。未运行云端 APK 构建。需在国内实际网络、无 Google Play 服务的手机及 iPhone 主屏幕环境验证授权、近似定位偏差和大相册内存表现。
+
+### 网页部署与 Android 1.1.0 测试包（2026-12-19）
+
+- [提交 cb4d7cb](https://github.com/fgyg007/camping-map/commit/cb4d7cbfe0556ee880edae51bf07d67555fb5bf6) 的 [Pages 部署](https://github.com/fgyg007/camping-map/actions/runs/50498944851)和 [Android 云构建](https://github.com/fgyg007/camping-map/actions/runs/50498944793)均成功。正式发布仍为 v1.0.0，未更新正式签名或标签。
+- [线上页面](https://fgyg007.github.io/camping-map/)的 HTML、主脚本、Service Worker 与本机生产构建的 SHA-256 一致。Chrome 手机视口验证联网缓存、断网重开、带照片的定位收藏、附近距离、离线简图和多点入口。线上重新验证约 5.67 MB 备份恢复和 48 张合成照片逐张比对，以及损坏照片保护。WebKit 手机视口验证三个新入口、简图绘制、拒绝重试及已打开页面断网定位保存。WebKit 模拟断网重开遇到引擎内部错误，需 iPhone 主屏幕真机复核。所有位置均为模拟坐标。
+- `Yebo-1.1.0-trial.apk` 为 GitHub Actions debug 签名，5,689,962 字节，SHA-256 为 `80505d187eb0cc5d641361e830962694b19a77fcbb9a94e93b78a9ec6ee25930`。应用名「野泊测试版」，包名 `com.jlmac.yebo.baidutrial`，版本号 14。云端单元测试、Chromium 回归、Gradle 编译、原生单测、APK v2 签名和包元数据校验通过。Lint 有 20 项警告，无错误，涉及清单顺序、依赖版本、资源、图标及无障碍等。主分支未运行模拟器安装任务。
+- 下载到项目输出目录后重新核对 SHA-256、压缩包完整性、前台定位权限、定位等原生插件，包内 15 个网页文件均与本机生产构建逐字节一致。GitHub 的 `yebo-android-trial` 构建产物保留 30 天。跨端数据使用完整 JSON 备份迁移。网页旧版本不能直接读取 v3 索引，若需回退应先用新版导出数据并保留读取 v3 的能力，勿清除网站数据。

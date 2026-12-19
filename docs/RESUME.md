@@ -20,14 +20,15 @@ npm run build
 
 - Android 已发布正式签名 [v1.0.0](https://github.com/fgyg007/camping-map/releases/tag/v1.0.0)，包名 `com.jlmac.yebo`，版本号 13。旧测试包与正式包可并装，通过 JSON 备份迁移。现有 APK 可直接下载使用。
 - iPhone 使用共用 React / Vite 源码的 PWA。生产构建生成清单、图标和版本化 Service Worker 缓存，Capacitor 原生容器跳过注册。PWA 已部署到 [GitHub Pages](https://fgyg007.github.io/camping-map/)，iPhone 真机验收待完成。
-- 本机候选版使用随应用保存的简图，支持按需在线地图和高德、百度、谷歌外部看点。未接入高德 JS API。正式版与线上网页未更新。核验范围和数据来源见 [QA](QA.md)。
-- 多点看营地支持野泊同看、高德同看、百度路线与谷歌路线。多窗口保存保护、备份比对和 ID 校验、实测搜索、点评草稿与本地日期已修复。Android 测试包名检查已对齐，新增百度路线桥接尚待云端构建。
+- 网页版和 Android 1.1.0 测试版使用随应用保存的简图，支持按需在线地图和高德、百度、谷歌外部看点。未接入高德 JS API。安卓正式版仍为 1.0.0。核验范围和数据来源见 [QA](QA.md)。
+- 多点看营地支持野泊同看、高德同看、百度路线与谷歌路线。多窗口保存保护、备份比对和 ID 校验、实测搜索、点评草稿与本地日期已修复。Android 测试包名检查已对齐，新版桥接已通过云端编译与单元测试。
 - 首页新增「收藏当前位置」「附近营地」「照片空间」。位置来自用户主动触发的单次前台定位。附近模式下，列表和地图按 5、20、50 公里范围联动。旧库照片会自动迁到 IndexedDB，JSON 备份继续携带照片。应用内的 5 MB 限制已移除。
 - 89 项单元测试、生产构建、Chrome 全流程、WebKit 移动视口针对性回归通过。Chrome 断网验证收藏、照片导入、重开、附近、简图和导出。安卓定位与分段导出仅模拟桥接。详细项目状态与规划以 NAS Notes 为准。
+- 2026-12-19 提交 `cb4d7cb` 已[部署网页](https://github.com/fgyg007/camping-map/actions/runs/50498944851)并[构建独立测试包](https://github.com/fgyg007/camping-map/actions/runs/50498944793)。测试版名为「野泊测试版」，应用 ID 为 `com.jlmac.yebo.baidutrial`，版本 1.1.0（14），可与正式版并装。安装包和签名校验资料位于本地 `outputs/v1.1.0-trial/`。版本 3 照片索引仅供新版内部使用，升级前保留旧 JSON 备份。
 
 ## 下一步
 
-按 QA 继续验证候选版，重点包括国内手机定位精度、无 Google Play 服务的安卓设备、旧库带照片升级和大备份恢复。新版 Android 需通过 GitHub Actions 构建。现有公开网页与正式 APK 仍为旧版。
+按 QA 在手机验收更新后的网页与独立测试 APK，重点包括 iPhone 主屏幕断网重开、国内手机定位精度、无 Google Play 服务的安卓设备、旧库带照片升级和大备份恢复。后续 Android 构建继续使用 GitHub Actions。
 
 ## 能跑的命令与端口
 
