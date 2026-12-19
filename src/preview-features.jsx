@@ -49,7 +49,7 @@ export function VehicleEditor({vehicle,onClose,onSave}){
  return <div className="overlay" onClick={onClose}><section className="dialog editor vehicle-dialog" aria-label="我的车辆" aria-modal="true" role="dialog" onClick={e=>e.stopPropagation()}>
   <button className="close" aria-label="关闭车辆" onClick={onClose}><X/></button><span className="eyebrow">MY VEHICLE</span><h2><Car size={22}/> 我的车辆</h2>
   <p>选择常见车型带出原厂参考尺寸，找不到就直接填写。加装件请按实测调整。</p>
-  <form onSubmit={e=>{e.preventDefault();setIssue('');try{if(!onSave(validateVehicle({...form,brand})))setIssue('未保存车辆，请检查存储空间。');}catch(err){setIssue(err.message);}}}>
+  <form onSubmit={async e=>{e.preventDefault();setIssue('');try{if(!await onSave(validateVehicle({...form,brand})))setIssue('未保存车辆，请检查存储空间。');}catch(err){setIssue(err.message);}}}>
    <label>选择品牌<select aria-label="选择品牌" value={brand} onChange={e=>{
     setBrand(e.target.value);
     setForm(current=>({...current,catalogId:''}));

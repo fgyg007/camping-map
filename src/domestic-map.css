@@ -1,0 +1,70 @@
+.domestic-map{
+ flex:none;min-width:0;padding:9px 10px;border:1px solid #d8e3d2;
+ background:#edf3e8;border-radius:10px;color:#28503d;font-size:13px
+}
+.domestic-actions{display:grid;grid-template-columns:minmax(0,1fr) auto auto auto;gap:8px}
+.domestic-choice{display:flex;min-width:0;gap:5px}
+.domestic-choice select{
+ flex:1;min-width:0;width:0;color:#263b30;background:#fff;border:1px solid #d6e0d2;
+ border-radius:7px;padding:0 7px;text-overflow:ellipsis
+}
+.domestic-map a,.domestic-choice button{
+ display:flex;justify-content:center;align-items:center;gap:4px;min-height:38px;
+ padding:0 13px;border-radius:7px;white-space:nowrap;font-weight:600
+}
+.domestic-map a{background:#28543e;color:#fff;text-decoration:none}
+.domestic-actions a+a{background:#fff;border:1px solid #99ae96;color:#28543e}
+.domestic-map a:hover{filter:brightness(.95)}
+.domestic-choice button{padding:0 6px}
+.domestic-choice button[aria-expanded=true] svg{transform:rotate(180deg)}
+.domestic-map>p{margin:5px 0 0;color:#50674f;font-size:11px;line-height:1.35}
+.domestic-actions.is-picking{grid-template-columns:1fr}
+.domestic-choice strong{flex:1;align-self:center;padding-left:5px}
+.domestic-multiple{display:grid;grid-template-columns:minmax(0,1fr);gap:7px;min-width:0;padding-top:6px}
+.domestic-multiple p{margin:0;font-size:11px;line-height:1.5;color:#50674f}
+.domestic-multiple input[type=search]{width:100%;border:1px solid #d6e0d2;border-radius:7px;padding:8px}
+.domestic-options,.domestic-picked{overflow:auto;overscroll-behavior:contain}
+.domestic-options{max-height:155px;background:#fff;border-radius:8px}
+.domestic-options label{
+ display:flex;align-items:center;gap:8px;min-height:39px;padding:6px 10px;
+ overflow-wrap:anywhere;cursor:pointer
+}
+.domestic-options label+label{border-top:1px solid #edf1e9}
+.domestic-options input{flex:none;width:17px;height:17px;margin:0;accent-color:#28543e}
+.domestic-options p{padding:10px}
+.trip-order,.comparison-summary{display:flex;justify-content:space-between;align-items:center;gap:5px;font-size:12px}
+.trip-order button,.comparison-summary button{padding:6px;font-weight:600;color:#28543e;text-decoration:underline}
+.comparison-summary{background:#f0f2e7;border-radius:8px;padding:1px 8px}
+.domestic-picked{display:grid;gap:2px;max-height:157px;margin:0;padding:0}
+.domestic-picked li{display:flex;align-items:center;gap:4px;min-height:36px;background:#ffffffc0;border-radius:7px;padding:0 4px 0 8px}
+.domestic-picked b{display:grid;place-items:center;border-radius:50%;background:#28543e;color:white;width:20px;height:20px;font-size:11px}
+.domestic-picked span{flex:1;overflow-wrap:anywhere;min-width:0;padding:5px}
+.domestic-picked button{display:grid;place-items:center;min-width:32px;height:36px;color:#28543e}
+.domestic-multiple button:disabled{opacity:.4;cursor:default}
+.trip-actions{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.trip-actions>:is(button,a),.route-options :is(button,a){
+ display:flex;align-items:center;justify-content:center;gap:4px;min-height:38px;border-radius:8px;
+ background:white;color:#28543e;font-size:13px;font-weight:600;border:1px solid #a9bda6;padding:5px 6px
+}
+.trip-actions>button:first-child,.trip-actions>button[aria-expanded=true]{background:#28543e;color:#fff;border-color:#28543e}
+.route-options{display:grid;gap:7px;border-radius:9px;padding:9px;background:#fff}
+.route-options p{font-size:12px}
+.route-options [role=alert]{color:#83521a}
+.route-app{display:grid;gap:5px}
+.route-app :is(a,button){background:#28543e;color:white}
+.route-links{display:flex;flex-wrap:wrap;gap:6px}
+.route-links a{background:#f1f5eb;font-size:12px;padding:6px 9px}
+@media(max-width:560px){
+ .trip-actions{grid-template-columns:1fr 1fr}
+ .domestic-options{max-height:136px}
+ .domestic-picked{max-height:130px}
+}
+@media(max-width:720px){
+ .domestic-map{padding:5px 7px;font-size:12px}
+ .domestic-actions{grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
+ .domestic-choice{grid-column:1/-1}
+ .domestic-map a,.domestic-choice button,.domestic-choice select{min-height:34px}
+ .domestic-actions a{padding:0 2px;gap:2px}
+ .domestic-map>p{margin-top:4px}
+}
+@media(max-width:355px){.domestic-actions a svg{display:none}}

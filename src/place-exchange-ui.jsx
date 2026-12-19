@@ -51,7 +51,7 @@ export function PlaceExportDialog({places,initialIds,onClose,onExport}){
  </Dialog>;
 }
 
-function PlaceSummary({title,place,showPhotos=false,newVisitIds}){
+function PlaceSummary({title,place,showPhotos=false,newVisitIds,showPersonal=false}){
  if(!place)return null;
  return <div className="exchange-summary"><strong>{title}</strong><div>{place.name}</div>
   <div>{place.category} · {place.status} · {place.lat.toFixed(5)}, {place.lng.toFixed(5)}</div>
@@ -62,6 +62,7 @@ function PlaceSummary({title,place,showPhotos=false,newVisitIds}){
   {place.notes&&<div className="exchange-note">备注：{place.notes}</div>}
   {place.rating&&<div>个人评分：{place.rating}/5</div>}
   {place.review&&<div className="exchange-note">个人点评：{place.review}</div>}
+  {showPersonal&&<div>{place.favorite?'已收藏':'未收藏'} · 添加时间：{place.createdAt?new Date(place.createdAt).toLocaleString('zh-CN'):'未记录'}</div>}
   {!!place.visitReports?.length&&<details>
    <summary>车辆实测：{place.visitReports.length} 条{newVisitIds?'（新增 '+newVisitIds.size+' 条）':''}</summary>
    {place.visitReports.map(r=><div className="exchange-note" key={r.id}>
@@ -79,7 +80,7 @@ export function PlaceImportDialog({existing,vehicle,document,ownBackupDefault=fa
  const [picked,setPicked]=useState(()=>new Set(document.places.map((_,i)=>i)));
  const [choices,setChoices]=useState({}),[ownBackup,setOwnBackup]=useState(ownBackupDefault),[restoreVehicle,setRestoreVehicle]=useState(false);
  const plan=useMemo(()=>planPlaceImport(existing,document.places.filter((_,i)=>picked.has(i))
-  .map(place=>prepareImportedPlace(place,{ownBackup,kind:document.kind})),{kind:document.kind}),[existing,document,picked,ownBackup]);
+  .map(place=>prepareImportedPlace(place,{ownBackup,kind:document.kind})),{kind:document.kind,ownBackup}),[existing,document,picked,ownBackup]);
  const preview=useMemo(()=>previewPlaceImport(plan,choices),[plan,choices]);
  const mergePreviews=[...preview.byId.values()];
  const previousReportIds=id=>new Set((plan.existing.find(p=>p.id===id)??plan.additions.find(p=>p.id===id))?.visitReports?.map(r=>r.id));
@@ -98,9 +99,9 @@ export function PlaceImportDialog({existing,vehicle,document,ownBackupDefault=fa
    return <details className="exchange-conflict" key={conflict.key} open={plan.conflicts.length===1?true:undefined}>
    <summary>{index+1}. {conflict.incoming.name} · {{merge:'合并',separate:'作为新地点',reports:'仅添加实测',keep:'保留本机'}[choice]}</summary>
    {conflict.candidates.length>1&&<p className="warning">有 {conflict.candidates.length} 个可能匹配的地点，不自动合并。</p>}
-   <div className="exchange-comparison"><PlaceSummary title="已有或本次先选记录" place={conflict.existing}/><PlaceSummary title="导入文件" place={conflict.incoming}/></div>
+   <div className="exchange-comparison"><PlaceSummary title="已有或本次先选记录" place={conflict.existing} showPersonal={ownBackup}/><PlaceSummary title="导入文件" place={conflict.incoming} showPersonal={ownBackup}/></div>
    <label>处理「{conflict.incoming.name}」<select value={choice} onChange={e=>setChoices({...choices,[conflict.key]:e.target.value})}>
-    <option value="keep">保留本机，跳过这条</option>{conflict.canAddReports&&<option value="reports">仅添加新实测，保留本机地点资料</option>}{conflict.canMerge&&<option value="merge">合并，以本机信息优先</option>}<option value="separate">不是同一处，另存为新地点</option>
+    <option value="keep">保留本机，跳过这条</option>{conflict.canAddReports&&<option value="reports">仅添加新实测，保留本机地点资料</option>}{conflict.canMerge&&<option value="merge">合并，以本机信息优先</option>}<option value="separate">另存为新地点，保留两条记录</option>
    </select></label>
   </details>;})}
   {!!mergePreviews.length&&<section className="exchange-conflict" aria-labelledby="exchange-merge-heading">

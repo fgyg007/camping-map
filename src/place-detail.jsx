@@ -1,4 +1,4 @@
-import React,{useEffect,useId,useLayoutEffect,useRef,useState} from 'react';
+import React,{useId,useImperativeHandle,useLayoutEffect,useRef,useState} from 'react';
 import {ChevronDown,ChevronUp,Tent,X} from 'lucide-react';
 import {PlaceRating,PlaceRatingEditor} from './place-review.jsx';
 import './place-detail.css';
@@ -8,9 +8,12 @@ const GESTURE_IGNORE='button,a,input,select,textarea,label,summary,.photo-viewer
 const FOCUSABLE='button:not([disabled]),a[href],input:not([disabled]),select:not([disabled]),textarea:not([disabled]),summary,[tabindex="0"]';
 const neighborId=place=>typeof place==='string'?place:place?.id;
 
-export function PlaceDetail({place,neighbors={},onSelect,onClose,onSaveReview,overview,navigation,photos,reports,actions}){
+export function PlaceDetail({ref,suspended,place,neighbors={},onSelect,onClose,onSaveReview,overview,navigation,photos,reports,actions}){
  const [screen,setScreen]=useState({placeId:place.id,index:0});
  const [reviewDrafts,setReviewDrafts]=useState(()=>new Map());
+ const [savingReview,setSavingReview]=useState(false);
+ const dirtyIds=[...reviewDrafts].filter(([,draft])=>draft.rating!==draft.initialRating||draft.review!==draft.initialReview).map(([id])=>id);
+ useImperativeHandle(ref,()=>({dirtyIds,discardCurrent:()=>updateReviewDraft(null)}));
  const page=screen.placeId===place.id?screen.index:0;
  const reviewDraft=reviewDrafts.get(place.id);
  const reviewEdit=useRef(null),reviewButton=useRef(null),restoreReviewFocus=useRef(false);
@@ -19,7 +22,7 @@ export function PlaceDetail({place,neighbors={},onSelect,onClose,onSaveReview,ov
  const uid=useId(),dialog=useRef(null),scroll=useRef(null),closeButton=useRef(null);
  const gesture=useRef(null),tabButtons=useRef([]);
 
- useEffect(()=>{
+ useLayoutEffect(()=>{
   const from=document.activeElement;
   closeButton.current?.focus({preventScroll:true});
   return ()=>{if(from instanceof HTMLElement&&from.isConnected)from.focus({preventScroll:true});};
@@ -35,12 +38,14 @@ export function PlaceDetail({place,neighbors={},onSelect,onClose,onSaveReview,ov
  },[place.id,page]);
 
  useLayoutEffect(()=>{
+  if(suspended||savingReview)return;
+  if(!dialog.current?.contains(document.activeElement))closeButton.current?.focus({preventScroll:true});
   if(page!==0)return;
   if(restoreReviewFocus.current&&!reviewDraft){
    restoreReviewFocus.current=false;
    reviewButton.current?.focus();
   } else if(reviewDraft)reviewEdit.current?.querySelector('select')?.focus();
- },[place.id,page,Boolean(reviewDraft)]);
+ },[place.id,page,Boolean(reviewDraft),suspended,savingReview]);
 
  function updateReviewDraft(value){
   setReviewDrafts(current=>{
@@ -60,18 +65,23 @@ export function PlaceDetail({place,neighbors={},onSelect,onClose,onSaveReview,ov
   updateReviewDraft(null);
  }
 
- function submitReview(event){
+ async function submitReview(event){
   event.preventDefault();
+  if(savingReview)return;
+  setSavingReview(true);
   try{
-   const saved=onSaveReview(place.id,{rating:reviewDraft.rating,review:reviewDraft.review});
-   if(saved===false)throw Error('未保存点评，请检查存储空间后重试。');
+   if((place.rating??'')!==reviewDraft.initialRating||(place.review??'')!==reviewDraft.initialReview)
+    throw Error('其他窗口已修改此点评。请先复制草稿，再取消点评并重新编辑。');
+   const saved=await onSaveReview(place.id,{rating:reviewDraft.rating,review:reviewDraft.review});
+   if(saved===false)throw Error('点评未保存，当前草稿已保留。');
    finishReview();
   } catch(error){updateReviewDraft({...reviewDraft,error:error?.message||'暂时无法保存点评。'});}
+  finally{setSavingReview(false);}
  }
 
  function requestClose(){
-  const dirty=[...reviewDrafts.values()].some(draft=>draft.rating!==draft.initialRating||draft.review!==draft.initialReview);
-  if(!dirty||window.confirm('还有未保存的点评，确定关闭详情并放弃这些修改吗？'))onClose();
+  if(savingReview)return;
+  if(!dirtyIds.length||window.confirm('还有未保存的点评，确定关闭详情并放弃这些修改吗？'))onClose();
  }
 
  const review=onSaveReview&&<section className="detail-review" aria-label="我的私人点评">
@@ -145,7 +155,7 @@ export function PlaceDetail({place,neighbors={},onSelect,onClose,onSaveReview,ov
 
  return <div className="overlay" onClick={event=>{if(event.target===event.currentTarget)requestClose();}}>
   <section className="dialog detail detail-pager" role="dialog" aria-modal="true" aria-label="地点详情"
-   ref={dialog} onKeyDown={onKeyDown}>
+   inert={savingReview} ref={dialog} onKeyDown={onKeyDown}>
    <div className={'detail-pager-cover scenery-'+place.category}
     onPointerDown={event=>beginGesture(event,'y')} onPointerUp={event=>endGesture(event,'y')} onPointerCancel={cancelGesture}>
     <div className="detail-pager-symbol"><Tent size={28} aria-hidden="true"/></div>

@@ -1,3 +1,4 @@
+import {distanceMeters} from './distance.js';
 import {makePlaceId,validatePlace,parseVisitDocumentShape} from './data.js';
 import {MAX_PLACE_PHOTOS} from './photos.js';
 import {MAX_VISIT_REPORTS} from './place-visits.js';
@@ -7,6 +8,8 @@ const MAX_PLACES=5000;
 const SHARE_KIND='place-share';
 const NEAR_LIMIT_METRES=80;
 const FIELDS=['name','lat','lng','category','status','heightLimit','verifiedAt','facilities','notes','photos'];
+const PRIVATE_FIELDS=['rating','review','favorite','createdAt'];
+const BACKUP_FIELDS=[...FIELDS,...PRIVATE_FIELDS];
 
 export function makeSelectedExport(places, selectedIds, {includeNotes=false,includePhotos=false,includeVisits=false}={}){
  const selected=new Set(selectedIds);
@@ -30,7 +33,7 @@ export function parsePlaceImportDocument(text){
  const data=parseVisitDocumentShape(text);
  const kind=data.kind===SHARE_KIND?SHARE_KIND:undefined;
  return {kind,places:data.places.map(p=>{
-  const validated=validatePlace(p);
+  const validated=validatePlace(p,{requireId:true});
   if(kind===SHARE_KIND){
    // The selected-share format has no personal metadata; don't restore forged fields.
    const {id,name,lat,lng,category,status,heightLimit,verifiedAt,facilities,notes,photos,visitReports}=validated;
@@ -57,16 +60,11 @@ const comparable=(field,value)=>{
  if(field==='facilities'||field==='photos')return JSON.stringify([...new Set(value||[])].sort());
  return value??'';
 };
-const diff=(local,incoming,kind)=>FIELDS.filter(field=>{
+const diff=(local,incoming,kind,fields)=>fields.filter(field=>{
  if(kind===SHARE_KIND&&((field==='notes'&&!incoming.notes)||(field==='photos'&&!incoming.photos?.length)))return false;
  return comparable(field,local[field])!==comparable(field,incoming[field]);
 });
-function distance(a,b){
- const rad=Math.PI/180,dlat=(b.lat-a.lat)*rad,dlng=(b.lng-a.lng)*rad;
- const h=Math.sin(dlat/2)**2+Math.cos(a.lat*rad)*Math.cos(b.lat*rad)*Math.sin(dlng/2)**2;
- return 12742000*Math.asin(Math.sqrt(Math.min(1,Math.max(0,h))));
-}
-const near=(a,b)=>distance(a,b)<=NEAR_LIMIT_METRES;
+const near=(a,b)=>distanceMeters(a,b)<=NEAR_LIMIT_METRES;
 
 function visitKey(r){
  const {date,vehicle,outcome,approach,conditions,notes,photos}=r;
@@ -101,8 +99,11 @@ function mergePlaces(local,incoming){
   facilities:[...new Set([...local.facilities,...incoming.facilities])],...(photos.length?{photos}:{})};
 }
 
-export function planPlaceImport(existing,incoming,{kind}={}){
+export function planPlaceImport(existing,incoming,{kind,ownBackup=true}={}){
  if(!Array.isArray(existing)||!Array.isArray(incoming)||incoming.length>MAX_PLACES)throw Error('地点导入格式不正确');
+ const restoring=ownBackup&&kind!==SHARE_KIND;
+ const fields=restoring?BACKUP_FIELDS:FIELDS;
+ const stored=new Set(existing);
  const idIndex=new Map(),names=new Map(),points=new Map(),seenIncoming=new Set(), additions=[],conflicts=[];
  const pointKey=p=>p.lat.toFixed(5)+','+p.lng.toFixed(5);
  let duplicates=0;
@@ -119,24 +120,30 @@ export function planPlaceImport(existing,incoming,{kind}={}){
   const unique=raw.visitReports?.length?addReports({},raw).place.visitReports:undefined;
   const p=unique&&unique.length!==raw.visitReports.length?{...raw,visitReports:unique}:raw;
   const key=nameKey(p.name);
-  const identicalKey=JSON.stringify([p.demo===true,...FIELDS.map(f=>comparable(f,p[f])),[...new Set((p.visitReports||[]).map(visitKey))].sort()]);
+  const identicalKey=JSON.stringify([p.demo===true,...fields.map(f=>comparable(f,p[f])),[...new Set((p.visitReports||[]).map(visitKey))].sort()]);
   if(seenIncoming.has(identicalKey)){duplicates++;continue;}
   seenIncoming.add(identicalKey);
   const sameId=idIndex.get(p.id);
   const similar=(names.get(key)||[]).filter(x=>(x.demo===true)===(p.demo===true)&&near(x,p));
   const samePin=(points.get(pointKey(p))||[]).filter(x=>(x.demo===true)===(p.demo===true));
   const candidates=[...new Set([...(sameId?[sameId]:[]),...similar,...samePin])];
-  if(candidates.some(x=>(x.demo===true)===(p.demo===true)&&diff(x,p,kind).length===0&&
+  if(candidates.some(x=>(x.demo===true)===(p.demo===true)&&diff(x,p,kind,fields).length===0&&
     (()=>{const r=addReports(x,p);return !r.added&&!r.overflow;})())){duplicates++;continue;}
   if(!candidates.length){additions.push(p);index(p);continue;}
   const target=sameId||candidates[0];
+  const differences=diff(target,p,kind,fields);
+  // Keep both records when only private details differ within one backup.
+  // A match against local data or a reused ID still requires comparison.
+  if(restoring&&!sameId&&!candidates.some(x=>stored.has(x))&&differences.length&&differences.every(f=>PRIVATE_FIELDS.includes(f))){
+   additions.push(p);index(p);continue;
+  }
   const canMerge=candidates.length===1&&(target.demo===true)===(p.demo===true)&&near(target,p);
   const reports=canMerge?addReports(target,p):null;
   const canAddReports=!!(reports&&(reports.added||reports.overflow));
   const reason=candidates.length>1?'ambiguous':!canMerge?'id-collision':sameId?'same-id':similar.length?'nearby-name':'same-pin';
   conflicts.push({key:String(conflicts.length),existing:target,incoming:p,
    reason,canMerge,canAddReports,keeps:target,defaultChoice:canAddReports&&reason!=='same-pin'?'reports':'keep',
-   differences:diff(target,p,kind),candidates});
+   differences,candidates});
  }
  return {existing,additions,conflicts,duplicates};
 }
@@ -179,7 +186,7 @@ export function applyPlaceImport(plan,choices={}, {createId=makePlaceId}={}){
    let id=conflict.incoming.id;
    if(byId.has(id)){
     for(let attempt=0;attempt<10&&byId.has(id);attempt++)id=createId();
-    if(typeof id!=='string'||!id||byId.has(id))throw Error('无法为导入的地点生成唯一编号');
+    if(typeof id!=='string'||!id.trim()||byId.has(id))throw Error('无法为导入的地点生成唯一编号');
    }
    byId.set(id,id===conflict.incoming.id?conflict.incoming:{...conflict.incoming,id});
    added++;

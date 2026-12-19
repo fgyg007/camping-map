@@ -45,7 +45,7 @@ module.exports=async function trialFeatures(browser,device){
   await vehicle.getByRole('button',{name:'保存车辆'}).click();
   await vehicle.waitFor({state:'hidden'});
   await page.getByRole('button',{name:'添加地点',exact:true}).first().click();
-  await page.getByText('从地图链接导入',{exact:true}).click();
+  await page.getByLabel('地图分享链接').waitFor({state:'visible'});
   const link=page.getByLabel('地图分享链接');
   const paste=async value=>link.evaluate((input,text)=>{
    const data=new DataTransfer();data.setData('text/plain',text);
@@ -91,7 +91,7 @@ module.exports=async function trialFeatures(browser,device){
   assert.ok(!await page.evaluate(()=>localStorage.getItem('camping-map-v1').includes('Synthetic')));
   await page.getByRole('button',{name:'关闭表单'}).click();
   await page.getByRole('button',{name:'添加地点',exact:true}).first().click();
-  await page.getByText('从地图链接导入',{exact:true}).click();
+  await page.getByLabel('地图分享链接').waitFor({state:'visible'});
   assert.equal(await link.inputValue(),'');
   assert.equal(await lat.inputValue(),'');
   assert.equal(await replaceCandidate.count(),0);

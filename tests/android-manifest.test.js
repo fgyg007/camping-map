@@ -35,9 +35,27 @@ test('official 野泊 uses an independent fixed package and non-trial label', ()
   assert.equal(config.appName,'野泊');
   assert.match(gradle,/applicationId "com\.jlmac\.yebo"/);
   assert.match(gradle,/namespace = "com\.jlmac\.campingmap"/);
-  assert.match(gradle,/versionCode 13\b/);
-  assert.match(gradle,/versionName "1\.0\.0"/);
+  assert.match(gradle,/versionCode 14\b/);
+  assert.match(gradle,/versionName "1\.1\.0"/);
   assert.match(labels,/<string name="app_name">野泊<\/string>/);
   assert.match(labels,/<string name="title_activity_main">野泊<\/string>/);
   assert.match(read('../index.html'),/<title>野泊<\/title>/);
+});
+
+test('APK checks and emulator launch agree with the actual debug application ID',()=>{
+ const gradle=read('../android/app/build.gradle');
+ const appId=gradle.match(/\bapplicationId "([^"]+)"/)[1];
+ const suffix=gradle.match(/debug\s*\{[^}]*applicationIdSuffix "([^"]+)"/)[1];
+ const namespace=gradle.match(/namespace = "([^"]+)"/)[1];
+ const pkg=appId+suffix;
+ const workflow=read('../.github/workflows/build-apk.yml');
+ const installed=read('android-installed.smoke.cjs');
+ const label=read('../android/app/src/debug/res/values/strings.xml').match(/<string name="app_name">([^<]+)/)[1];
+ assert.equal(label,'野泊测试版');
+ assert.ok(workflow.includes("application-label:'"+label+"'"));
+ assert.ok(workflow.includes("package: name='"+pkg+"'"));
+ assert.ok(workflow.includes("'"+pkg+".fileprovider'"));
+ assert.ok(workflow.includes("launchable-activity: name='"+namespace+".MainActivity'"));
+ assert.ok(installed.includes("const pkg='"+pkg+"'"));
+ assert.ok(installed.includes("pkg+'/"+namespace+".MainActivity'"));
 });

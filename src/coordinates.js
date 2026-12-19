@@ -34,3 +34,18 @@ export function amapRoute(p){
  const {lat,lng}=wgsToGcj(p);
  return 'https://uri.amap.com/navigation?'+new URLSearchParams({to:lng.toFixed(6)+','+lat.toFixed(6),mode:'car',coordinate:'gaode',callnative:'1',src:'camping-map'});
 }
+
+export const AMAP_MAX_MARKERS=10;
+const markerBase='https://uri.amap.com/marker?';
+const isWgsPoint=p=>Number.isFinite(p?.lat)&&Math.abs(p.lat)<=90&&Number.isFinite(p.lng)&&Math.abs(p.lng)<=180;
+
+// The markers endpoint accepts 1–10 GCJ-02 points. It shows a visible
+// numbered pin even on desktop, where /marker?position can open a general map.
+export function amapMarkersUrl(points){
+ if(!Array.isArray(points)||points.length<1||points.length>AMAP_MAX_MARKERS||!points.every(isWgsPoint))return null;
+ const markers=points.map((point,index)=>{
+  const {lng,lat}=wgsToGcj(point);
+  return `${lng.toFixed(6)},${lat.toFixed(6)},地点${index+1}`;
+ }).join('|');
+ return markerBase+new URLSearchParams({markers,src:'camping-map'});
+}

@@ -35,9 +35,9 @@ export function VisitReader({trip,vehicle,onClose,onEdit}){
   <div className="visit-bottom"><button type="button" autoFocus onClick={onClose}>关闭实测</button><button type="button" onClick={()=>onEdit(trip)}>编辑实测</button></div>
  </section></div>;
 }
-function today(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
+export function localToday(){const d=new Date();return [d.getFullYear(),String(d.getMonth()+1).padStart(2,'0'),String(d.getDate()).padStart(2,'0')].join('-');}
 export function newVisitDraft(vehicle){
- return {id:'',source:'self',date:today(),vehicle:vehicle?{...vehicle}:{model:''},outcome:'',approach:'',conditions:'',notes:'',photos:[]};
+ return {id:'',source:'self',date:localToday(),vehicle:vehicle?{...vehicle}:{model:''},outcome:'',approach:'',conditions:'',notes:'',photos:[]};
 }
 export function finalizeVisit(draft){
  return validateVisitReport({...draft,id:draft.id||makePlaceId()});
@@ -63,7 +63,7 @@ export function VisitEditor({trip,vehicle,onClose,onSave}){
  const [draft,setDraft]=useState(()=>trip?{...trip,vehicle:{...trip.vehicle}}:newVisitDraft(vehicle));
  const [error,setError]=useState(''),[busy,setBusy]=useState(false);
  const update=(k,v)=>setDraft(d=>({...d,[k]:v}));
- return <div className="overlay visit-overlay"><form className="dialog visit-dialog" role="dialog" aria-modal="true" aria-label={trip?'编辑实测':'添加实测'} onSubmit={e=>{e.preventDefault();if(busy)return;try{setError('');if(onSave(finalizeVisit(draft))===false)setError('未保存，请检查储存空间或记录上限。');}catch(e){setError(e.message);}}}>
+ return <div className="overlay visit-overlay"><form className="dialog visit-dialog" role="dialog" aria-modal="true" aria-label={trip?'编辑实测':'添加实测'} onSubmit={async e=>{e.preventDefault();if(busy)return;try{setError('');if(await onSave(finalizeVisit(draft))===false)setError('未保存，请检查储存空间或记录上限。');}catch(e){setError(e.message);}}}>
   <div className="visit-scroll"><h2>{trip?'编辑实测':'添加实测'}</h2>
   <VisitFields draft={draft} onChange={update} busy={busy} onBusy={setBusy}/>
   {error&&<p role="alert">{error}</p>}</div>

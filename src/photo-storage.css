@@ -1,0 +1,52 @@
+.photo-storage-open{
+ position:relative;flex:1 1 0;min-width:0;min-height:44px;padding:7px 5px;gap:5px;
+ color:#28503d;background:#fff;border:1px solid #dce3d7;border-radius:10px;
+ font-size:13px;white-space:nowrap;
+}
+.photo-storage-open svg,.photo-storage-places svg{flex:none}
+.photo-storage-dot{
+ position:absolute;top:5px;right:5px;width:7px;height:7px;
+ background:#b6562f;border-radius:50%;box-shadow:0 0 0 2px #fff;
+}
+.photo-storage-open:disabled,.photo-storage button:disabled{opacity:.6;cursor:default}
+.photo-storage-overlay{padding: max(14px,env(safe-area-inset-top)) 12px max(14px,env(safe-area-inset-bottom))}
+.dialog.photo-storage{
+ display:flex;flex-direction:column;width:min(100%,480px);max-height:100%;
+ overflow:hidden;font-size:14px;line-height:1.5;
+}
+.photo-storage-heading,.photo-storage-backup{
+ display:flex;align-items:center;justify-content:space-between;gap:10px;
+}
+.photo-storage-heading{flex:none;padding:6px 9px 6px 20px}
+.photo-storage-heading h2{margin:0}
+.photo-storage-heading button{width:44px;height:44px;border-radius:50%}
+.photo-storage-body{overflow:auto;overscroll-behavior:contain;padding:0 20px 20px}
+.photo-storage-body p{margin:4px 0 0;font-size:12px;line-height:1.65;color:#586a5c}
+.photo-storage-total{
+ padding:14px 16px;border-radius:13px;background:#eaf1e5;color:#28503d;font-variant-numeric:tabular-nums;
+}
+.photo-storage-total strong{display:block;font-size:26px;line-height:1.2}
+.photo-storage-total span{display:block;font-size:13px;margin:5px 0 7px}
+.photo-storage-backup{margin-top:18px;flex-wrap:wrap}
+.photo-storage-backup p{margin:1px 0}
+.photo-storage-backup button{min-height:44px;font-size:13px;padding:9px 12px;gap:6px}
+.photo-storage-places,.photo-storage-body .photo-storage-empty{
+ margin-top:16px;border-top:1px solid #dfe5db;padding-top:14px;
+}
+.photo-storage-places h3{font-size:15px;margin:0}
+.photo-storage-places ul{padding:0;margin:10px 0 0;list-style:none}
+.photo-storage-places li+li{border-top:1px solid #e4e8df}
+.photo-storage-places button{
+ display:flex;width:100%;padding:12px 2px;min-height:48px;justify-content:flex-start;text-align:left;
+}
+.photo-storage-places button span:first-child{flex:1;min-width:0;overflow-wrap:anywhere}
+.photo-storage-places button span:nth-child(2){font-size:13px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.photo-storage-places small{display:block;color:#5f7162;margin-top:2px;font-size:12px}
+.photo-storage-places button:focus-visible{outline-offset:-2px}
+@media(max-width:365px){
+ .photo-storage-open{font-size:12px;padding-inline:3px;gap:4px}
+ .photo-storage-body{padding:0 14px 14px}
+ .photo-storage-heading{padding-left:14px}
+ .photo-storage-total{padding:12px}
+ .photo-storage-backup button{padding:9px}
+}

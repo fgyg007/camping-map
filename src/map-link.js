@@ -1,4 +1,5 @@
 import {toWgs} from './coordinates.js';
+import {parseAmapLocation} from './amap-share.js';
 import {bd09McToBd09} from './baidu-mercator.js';
 import {isTencentMapLink,canonicalTencentShort,parseTencentMapLink} from './tencent-map-link.js';
 
@@ -15,6 +16,11 @@ function strictUrl(value){
  if(!authority||value.includes('#'))throw rejected();
  let url;try{url=new URL(value);}catch{throw rejected();}
  if(url.hostname!==authority.toLowerCase())throw rejected();
+ if(url.hostname==='wb.amap.com'){
+  // Check the raw path as URL can normalize dot segments to "/".
+  if(!value.startsWith('https://wb.amap.com/?'))throw rejected();
+  for(const [key,part] of url.searchParams)if(/https?:\/\//iu.test(key)||/https?:\/\//iu.test(part))throw rejected();
+ }
  return url;
 }
 
@@ -60,6 +66,7 @@ export function externalMapShortFromText(text){
 export function mapLinkFromText(text){
  const url=singleLink(text);
  if(!url)return null;
+ if(url.hostname==='wb.amap.com')return url.href;
  const short=canonicalExternalShort(url);
  if(short)return short;
  const path=url.pathname;
@@ -145,6 +152,7 @@ function googlePlace(url){
 export function parseMapLink(input){
  const url=strictUrl(typeof input==='string'?input.trim():input);
  if(SHORT_HOSTS.has(url.hostname))throw Error('地图短链接需要在安卓版联网展开，或粘贴包含坐标的完整链接。');
+ if(url.hostname==='wb.amap.com')return {...parseAmapLocation(url.href),source:'高德地图分享'};
  if(isTencentMapLink(url))return parseTencentMapLink(input);
  if(baiduDesktopPath(url))return baiduDesktopCandidate(url);
  if(isBaiduPoiReference(url))

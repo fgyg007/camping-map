@@ -1,0 +1,30 @@
+.camp-actions,.position-message,.nearby-bar,.nearby-bar>div{display:flex;align-items:center;gap:8px}
+.camp-actions,.position-message,.nearby-bar{margin:0 0 12px}
+.camp-actions>button{
+ flex:1 1 0;min-width:0;min-height:44px;padding:7px 4px;gap:5px;white-space:nowrap;
+ color:#28503d;background:white;border:1px solid #dce3d7;border-radius:10px;font-size:13px
+}
+.camp-actions>button:first-child{flex:1.24}
+.camp-actions>button:disabled{opacity:.62}
+.camp-actions>button:enabled:hover,.nearby-bar button:hover{background:#e5eedf}
+.position-message,.nearby-bar{justify-content:space-between;font-size:13px;line-height:1.5}
+.position-message button{flex:none;min-height:40px;padding:0 8px}
+.nearby-bar{border-radius:12px;background:#eaf1e6;color:#34563f;padding:6px 10px;flex-wrap:wrap}
+.nearby-bar>div{gap:4px;flex:1;max-width:380px}
+.nearby-bar button{flex:1 0 auto;padding:4px 7px;min-height:40px;border-radius:8px;white-space:nowrap}
+.nearby-bar button[aria-pressed=true]{color:white;background:#315a43}
+.nearby-bar button:last-child{flex:0 0 auto;margin-left:4px}
+.card-meta:has(.camp-distance){flex-wrap:wrap;row-gap:4px}
+.camp-distance{font-size:12px;color:#305e48;font-weight:600}
+.gps-hint{background:#eaf1e6;padding:10px 12px;font-size:13px;line-height:1.6;color:#2d593c;border-radius:8px}
+@media(max-width:650px){
+ .nearby-bar{gap:3px;padding:8px;font-size:12px}
+ .nearby-bar>span{width:100%;padding-left:5px}
+ .nearby-bar>div{max-width:none}
+ .camp-actions{gap:6px}
+}
+@media(max-width:365px){
+ .camp-actions>button{font-size:12px;gap:3px}
+ .camp-actions>button svg{width:14px}
+ .nearby-bar button{padding:4px}
+}

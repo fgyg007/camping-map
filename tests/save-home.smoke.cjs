@@ -6,9 +6,13 @@ const assert=require('node:assert/strict');
  const c=await b.newContext({...devices['Pixel 7']});
  await c.addInitScript((baseline)=>{
   window.androidBridge={};
-  window.Capacitor={PluginHeaders:[{name:'MapShare',methods:[
+  window.Capacitor={PluginHeaders:[{name:'Clipboard',methods:[{name:'read',rtype:'promise'}]},{name:'MapShare',methods:[
    {name:'takePending',rtype:'promise'},{name:'openAmapRoute',rtype:'promise'},{name:'openBaiduMarker',rtype:'promise'},{name:'resolveAmap',rtype:'promise'},{name:'resolveExternalMapLink',rtype:'promise'},{name:'resolveBaiduPoiCandidate',rtype:'promise'},{name:'addListener',rtype:'callback'}
   ]}],nativeCallback(){},nativePromise(_plugin,method,options){
+   if(_plugin==='Clipboard'&&method==='read'){
+    window.pastes=(window.pastes||0)+1;
+    return Promise.resolve({type:'text/plain',value:'https://surl.amap.com/Synthetic1'});
+   }
    if(method==='openAmapRoute'){window.amapRequests??=[];window.amapRequests.push(options);return Promise.resolve({target:window.amapRequests.length===1?'app':'web'});}
    if(method==='openBaiduMarker'){
     window.baiduMarkerRequests??=[];window.baiduMarkerRequests.push(options);
@@ -58,6 +62,7 @@ const assert=require('node:assert/strict');
  await page.getByRole('textbox',{name:'地点名称'}).waitFor();
  await page.waitForFunction(()=>document.querySelector('.editor form input')?.value==='合成分享营地');
  await page.getByRole('button',{name:'保存地点'}).click();
+ await page.getByRole('textbox',{name:'地点名称'}).waitFor({state:'hidden'});
  const data=await page.evaluate(()=>JSON.parse(localStorage.getItem('camping-map-v1')).places.find(p=>p.name==='合成分享营地'));
  assert.equal(Object.hasOwn(data,'visitReports'),false);
  assert.ok(Math.abs(data.lat-25)<0.02); assert.ok(Math.abs(data.lng-102)<0.02);
@@ -98,7 +103,7 @@ const assert=require('node:assert/strict');
   assert.deepEqual(await page.evaluate(()=>window.baiduMarkerRequests),Array(3).fill({lat:data.lat,lng:data.lng}));
   await page.getByRole('button',{name:'关闭详情'}).click();
   await page.getByRole('button',{name:'添加地点',exact:true}).first().click();
-  await page.getByText('从地图链接导入',{exact:true}).click();
+  await page.getByLabel('地图分享链接').waitFor({state:'visible'});
   const shareLink=page.getByLabel('地图分享链接');
   async function simulatePaste(value){
    await shareLink.evaluate((input,text)=>{
@@ -161,7 +166,7 @@ const assert=require('node:assert/strict');
   await page.getByRole('button',{name:'关闭表单'}).click();
 
   await page.getByRole('button',{name:'添加地点',exact:true}).first().click();
-  await page.getByText('从地图链接导入',{exact:true}).click();
+  await page.getByLabel('地图分享链接').waitFor({state:'visible'});
   await lat.fill('31');await name.fill('手填名称');
   await simulatePaste(explicitShort);
   await page.getByRole('button',{name:'替换为链接位置'}).waitFor();
@@ -176,7 +181,7 @@ const assert=require('node:assert/strict');
   await page.getByRole('button',{name:'关闭表单'}).click();
 
   await page.getByRole('button',{name:'添加地点',exact:true}).first().click();
-  await page.getByText('从地图链接导入',{exact:true}).click();
+  await page.getByLabel('地图分享链接').waitFor({state:'visible'});
   const beforeRapidChange=await page.evaluate(()=>window.shortRequests.length);
   await shareLink.fill('https://j.map.baidu.com/ab/Skip');
   await shareLink.fill('https://j.map.baidu.com/ab/Delayed');
@@ -191,6 +196,12 @@ const assert=require('node:assert/strict');
   assert.equal(await page.evaluate(()=>window.baiduCandidateRequests.length),previousCandidateRequests);
   await page.getByRole('button',{name:'关闭表单'}).click();
 
+  assert.equal(await page.evaluate(()=>window.pastes),undefined);
+  await page.getByRole('button',{name:'粘贴导入'}).click();
+  await page.getByText(/来源：高德地图短链/).waitFor();
+  assert.equal(await page.evaluate(()=>window.pastes),1);
+  assert.equal(await name.inputValue(),'合成分享营地');
+  await page.getByRole('button',{name:'关闭表单'}).click();
   await page.evaluate(value=>sessionStorage.setItem('camping-mock-next-share',value),approxShort);
   await page.reload();
   await page.getByRole('button',{name:'预览分享地点'}).click();
@@ -210,7 +221,14 @@ const assert=require('node:assert/strict');
   assert.equal(await page.getByRole('dialog').count(),1);
   assert.equal(await page.evaluate(()=>JSON.parse(localStorage.getItem('camping-map-v1')).places.some(p=>p.name==='失败测试')),false);
   console.log('Android layout: offline first-screen list, zero tile requests, share save/reload, native route bridge and storage failure handled.');
+  await require('./map-import.smoke.cjs')(b,devices['Pixel 7']);
   await require('./place-overview.smoke.cjs')(b,devices['Pixel 7']);
+  await require('./multiple-camps.smoke.cjs')(b,devices['Pixel 7']);
+  await require('./android-export.smoke.cjs')(b,devices['Pixel 7']);
+  await require('./photo-storage.smoke.cjs')(b,devices['Pixel 7']);
+  await require('./photo-recovery.smoke.cjs')(b,devices['Pixel 7']);
+  await require('./location.smoke.cjs')(b,devices['Pixel 7']);
+  await require('./window-sync.smoke.cjs')(b,devices['Pixel 7']);
   await require('./place-exchange.smoke.cjs')(b,devices['Pixel 7']);
   await require('./place-detail.smoke.cjs')(b,devices['Pixel 7']);
   await require('./place-visits.smoke.cjs')(b,devices['Pixel 7']);

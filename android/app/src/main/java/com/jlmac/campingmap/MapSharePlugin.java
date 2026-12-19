@@ -143,6 +143,38 @@ public class MapSharePlugin extends Plugin {
     }
 
     @PluginMethod
+    public void openBaiduRoute(PluginCall call) {
+        final String route;
+        try {
+            route = BaiduRoute.app(call.getArray("points"));
+        } catch (Exception invalid) {
+            call.reject("invalid_baidu_route");
+            return;
+        }
+        Activity activity = getActivity();
+        if (activity == null) {
+            call.reject("baidu_route_unavailable");
+            return;
+        }
+        activity.runOnUiThread(() -> {
+            if (activity.isFinishing() || activity.isDestroyed()) {
+                call.reject("baidu_route_unavailable");
+                return;
+            }
+            try {
+                activity.startActivity(new Intent(Intent.ACTION_VIEW, Uri.parse(route)).setPackage(BaiduMarker.PACKAGE));
+            } catch (RuntimeException unavailable) {
+                // Web directions only carry two points. Let the user choose a segment in the UI.
+                call.reject("baidu_route_unavailable");
+                return;
+            }
+            JSObject answer = new JSObject();
+            answer.put("target", "app");
+            call.resolve(answer);
+        });
+    }
+
+    @PluginMethod
     public void resolveExternalMapLink(PluginCall call) {
         try {
             String url = call.getString("url");

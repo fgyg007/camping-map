@@ -1,7 +1,7 @@
 
 import {test} from 'node:test';
 import assert from 'node:assert/strict';
-import {parseMapLink,parseBaiduSharedPoiMarker} from '../src/map-link.js';
+import {mapLinkFromText,parseMapLink,parseBaiduSharedPoiMarker} from '../src/map-link.js';
 test('a Baidu provider marker matches the requested UID and is not labelled as a viewport',()=>{
  const share='https://j.map.baidu.com/ab/Marker';
  const reference='https://map.baidu.com/?newmap=1&s=inf%26uid%3DMOCK';
@@ -19,6 +19,39 @@ test('offline AMap mark and route with explicit datum, longitude first',()=>{
  const r=parseMapLink('https://uri.amap.com/marker?position=116.403714%2C39.910226%2Ctest&coordinate=gaode');
  assert.equal(r.source,'高德地图');assert.equal(r.datum,'gcj02');assert.ok(Math.abs(r.lat-39.908823)<1e-5);
  assert.equal(parseMapLink('https://uri.amap.com/navigation?to=116,39&coordinate=wgs84').lng,116);
+});
+test('expanded AMap share text uses the offline pin parser and preserves the datum warning',()=>{
+ const q='https://wb.amap.com/?q=39.910226%2C116.403714%2C合成营地&src=fixture';
+ const point=parseMapLink(mapLinkFromText('高德地图分享\n'+q+'。'));
+ assert.equal(point.source,'高德地图分享');
+ assert.equal(point.name,'合成营地');
+ assert.equal(point.datum,'gcj02');
+ assert.equal(point.assumedDatum,true);
+ assert.deepEqual(point.original,{lat:39.910226,lng:116.403714});
+ assert.ok(Math.abs(point.lat-39.908823)<1e-5);
+ const p='https://wb.amap.com/?p=B0TEST1234,30.1234,114.5678,合成码头,合成地址';
+ const poi=parseMapLink(mapLinkFromText('[分享地点]('+p+')'));
+ assert.equal(poi.name,'合成码头');
+ assert.deepEqual(poi.original,{lat:30.1234,lng:114.5678});
+ assert.equal(poi.assumedDatum,true);
+});
+test('expanded AMap shares reject untrusted paths, mixed links and ambiguous destinations',()=>{
+ const good='https://wb.amap.com/?q=25,102,Test';
+ for(const bad of [
+  good.replace('https:','http:'),good.replace('wb.amap.com','wb.amap.com.example'),
+  good.replace('wb.amap.com','user@wb.amap.com'),good.replace('wb.amap.com','wb.amap.com:443'),
+  good.replace('/?','/other/?'),good.replace('/?','/other/../?'),good+'#fragment',
+  good+' https://j.map.baidu.com/Example',good+'&other=https://example.invalid/',
+  good+'&other=https%3A%2F%2Fexample.invalid'
+ ]){
+  assert.equal(mapLinkFromText(bad),null,bad);
+  assert.throws(()=>parseMapLink(bad),undefined,bad);
+ }
+ for(const bad of [
+  good+'&q=26,103,Other',good+'&p=B0TEST1234,25,102,Test,Address',
+  good+'&coordinate=wgs84',good+'&coord_type=bd09ll',good.replace('25,102','91,102'),
+  good.replace('q=25,102,Test','p=invalid,25,102,Test,Address')
+ ])assert.throws(()=>parseMapLink(mapLinkFromText(bad)),undefined,bad);
 });
 test('offline Baidu marker and Google coordinate destination',()=>{
  const b=parseMapLink('http://api.map.baidu.com/marker?location=39.9165658,116.4100865&coord_type=bd09ll');
